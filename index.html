@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Grawlix Studio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f4f2;
+      --panel: #ffffff;
+      --panel-2: #f7f7f5;
+      --ink: #101010;
+      --muted: #777;
+      --line: #dededb;
+      --soft-line: #ececea;
+      --strong: #111;
+      --strong-ink: #fff;
+      --chip-off: #f3f3f1;
+      --shadow: 0 8px 28px rgba(0,0,0,.045);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans JP", sans-serif;
+      transition: background .2s, color .2s;
+    }
+    body.terminal {
+      color-scheme: dark;
+      --bg: #050505;
+      --panel: #0d0d0d;
+      --panel-2: #151515;
+      --ink: #f7f7f7;
+      --muted: #aaa;
+      --line: #444;
+      --soft-line: #292929;
+      --strong: #f5f5f5;
+      --strong-ink: #080808;
+      --chip-off: #171717;
+      --shadow: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .app { width: min(1100px, 100%); margin: 0 auto; padding: 24px 18px 54px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .brand-mark { width:42px; height:42px; display:grid; place-items:center; background:var(--strong); color:var(--strong-ink); border-radius:13px; font-weight:900; font-size:19px; letter-spacing:-2px; }
+    .brand h1 { font-size:19px; line-height:1.1; margin:0; letter-spacing:.055em; }
+    .brand p { color:var(--muted); font-size:11px; margin:5px 0 0; letter-spacing:.13em; }
+    .top-actions { display:flex; gap:8px; }
+    .icon-btn, .btn, .small-btn, .tab, .chip, .preset-btn { border:1px solid var(--line); background:var(--panel); border-radius:10px; cursor:pointer; transition:transform .12s, background .12s, border-color .12s; }
+    .icon-btn { width:42px; height:42px; display:grid; place-items:center; font-size:17px; }
+    button:active { transform:scale(.98); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+    .hero { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:var(--shadow); }
+    .hero-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .eyebrow { font-size:10px; letter-spacing:.18em; color:var(--muted); font-weight:800; }
+    .status { display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .status::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--ink); display:inline-block; }
+    .result-box { min-height:135px; display:flex; flex-direction:column; justify-content:center; align-items:center; border:1px solid var(--line); border-radius:15px; background:var(--panel-2); padding:24px 14px; text-align:center; }
+    .result-main { font-size:clamp(30px, 7vw, 58px); line-height:1.25; font-weight:900; letter-spacing:.06em; overflow-wrap:anywhere; word-break:break-word; }
+    .result-label { color:var(--muted); font-size:10px; letter-spacing:.2em; margin-top:12px; }
+    .hero-controls { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-top:16px; }
+    .btn { padding:11px 15px; font-size:13px; font-weight:750; }
+    .btn.primary { background:var(--strong); border-color:var(--strong); color:var(--strong-ink); }
+    .btn.subtle { background:var(--panel-2); }
+    .btn:disabled, .small-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+    .stat { border:1px solid var(--line); background:var(--panel); padding:12px 14px; border-radius:12px; }
+    .stat span { display:block; color:var(--muted); font-size:10px; }
+    .stat strong { display:block; font-size:20px; margin-top:3px; font-variant-numeric:tabular-nums; }
+    .main-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr); gap:16px; margin-top:16px; align-items:start; }
+    .panel { border:1px solid var(--line); background:var(--panel); border-radius:17px; padding:19px; box-shadow:var(--shadow); min-width:0; }
+    .panel + .panel { margin-top:16px; }
+    .panel-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:15px; }
+    .panel-title h2 { font-size:15px; margin:0; letter-spacing:.01em; }
+    .panel-title small { color:var(--muted); font-size:10px; }
+    .section-label { display:block; color:var(--muted); font-size:11px; font-weight:750; letter-spacing:.04em; margin:18px 0 9px; }
+    .mode-switch { display:grid; grid-template-columns:1fr 1fr; background:var(--panel-2); border:1px solid var(--line); padding:4px; border-radius:12px; gap:4px; }
+    .mode-switch button { border:0; border-radius:8px; background:transparent; padding:10px 8px; font-size:12px; font-weight:750; cursor:pointer; color:var(--muted); }
+    .mode-switch button.active { background:var(--strong); color:var(--strong-ink); }
+    .field-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .field { min-width:0; }
+    .field label { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; }
+    .field input[type="number"], .field input[type="text"], .field select, .add-symbol input {
+      width:100%; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); padding:10px 11px; min-height:41px;
+    }
+    input[type="range"] { width:100%; accent-color:var(--ink); }
+    .range-line { display:flex; align-items:center; gap:10px; }
+    .range-line input { flex:1; min-width:0; }
+    .range-number { min-width:34px; text-align:right; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .preset-row { display:flex; gap:7px; flex-wrap:wrap; }
+    .preset-btn { padding:7px 10px; font-size:11px; color:var(--muted); }
+    .preset-btn:hover, .small-btn:hover, .icon-btn:hover { border-color:var(--ink); color:var(--ink); }
+    .toggle-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--soft-line); }
+    .toggle-row:last-child { border-bottom:0; }
+    .toggle-copy strong { display:block; font-size:12px; }
+    .toggle-copy small { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+    .switch { position:relative; width:42px; height:24px; flex:0 0 auto; }
+    .switch input { opacity:0; width:0; height:0; }
+    .switch span { position:absolute; inset:0; border-radius:99px; background:var(--line); cursor:pointer; transition:.15s; }
+    .switch span::before { content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; border-radius:50%; background:var(--panel); transition:.15s; }
+    .switch input:checked + span { background:var(--ink); }
+    .switch input:checked + span::before { transform:translateX(18px); background:var(--panel); }
+    .symbol-toolbar { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px; }
+    .chip { min-width:37px; min-height:37px; padding:7px 10px; font-size:15px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; position:relative; }
+    .chip.selected { background:var(--strong); color:var(--strong-ink); border-color:var(--strong); }
+    .chip.excluded { background:var(--chip-off); color:var(--muted); text-decoration:line-through; opacity:.7; }
+    .chip .remove { font-size:9px; margin-left:6px; text-decoration:none; opacity:.7; }
+    .chip.selected .remove { color:var(--strong-ink); }
+    .add-symbol { display:flex; gap:7px; margin-top:11px; }
+    .add-symbol input { flex:1; min-width:0; }
+    .small-btn { padding:9px 12px; font-size:11px; font-weight:750; white-space:nowrap; }
+    .hint { color:var(--muted); font-size:10px; line-height:1.6; margin:8px 0 0; }
+    .batch-options { display:flex; gap:7px; }
+    .batch-options button { flex:1; }
+    .result-list { display:grid; gap:7px; margin-top:13px; max-height:420px; overflow:auto; padding-right:2px; }
+    .result-item { border:1px solid var(--line); border-radius:10px; padding:9px 10px; display:flex; align-items:center; gap:8px; min-width:0; background:var(--panel); }
+    .result-item .value { font-weight:800; font-size:15px; overflow-wrap:anywhere; flex:1; min-width:0; }
+    .item-actions { display:flex; gap:5px; flex:0 0 auto; }
+    .small-btn.square { width:32px; height:32px; padding:0; display:grid; place-items:center; }
+    .small-btn.fav.active { background:var(--strong); color:var(--strong-ink); border-color:var(--strong); }
+    .tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin:0 -2px 12px; }
+    .tab { border:0; background:transparent; color:var(--muted); border-radius:8px 8px 0 0; padding:9px 12px; font-size:12px; }
+    .tab.active { background:var(--strong); color:var(--strong-ink); }
+    .empty { color:var(--muted); text-align:center; padding:25px 10px; font-size:12px; border:1px dashed var(--line); border-radius:10px; }
+    .history-list { display:grid; gap:8px; max-height:380px; overflow:auto; }
+    .history-entry { padding:10px; border:1px solid var(--line); border-radius:10px; }
+    .history-entry-top { display:flex; align-items:flex-start; gap:8px; }
+    .history-entry .value { font-weight:800; font-size:15px; overflow-wrap:anywhere; flex:1; }
+    .history-entry time { display:block; font-size:9px; color:var(--muted); margin-top:5px; }
+    .history-actions { display:flex; justify-content:flex-end; gap:5px; margin-top:7px; }
+    .settings-actions { display:flex; gap:7px; flex-wrap:wrap; }
+    .toast { position:fixed; left:50%; bottom:20px; transform:translate(-50%,20px); opacity:0; pointer-events:none; background:var(--strong); color:var(--strong-ink); padding:11px 16px; border-radius:99px; font-size:12px; font-weight:700; box-shadow:var(--shadow); transition:.2s; z-index:20; max-width:calc(100% - 32px); text-align:center; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .footer-note { text-align:center; color:var(--muted); font-size:10px; margin-top:24px; line-height:1.7; }
+    .hidden { display:none !important; }
+    @media (max-width:760px) {
+      .app { padding:16px 12px 38px; }
+      .main-grid { grid-template-columns:1fr; }
+      .hero { padding:16px; }
+      .panel { padding:16px; }
+      .topbar { margin-bottom:15px; }
+    }
+    @media (max-width:390px) {
+      .brand h1 { font-size:16px; }
+      .brand-mark { width:38px; height:38px; }
+      .stat { padding:10px; }
+      .stat strong { font-size:17px; }
+      .hero-controls .btn { flex:1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">!@#</div>
+        <div>
+          <h1>GRAWLIX STUDIO</h1>
+          <p>RANDOM SYMBOL GENERATOR</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="ターミナル風テーマに切り替え" title="白黒テーマ切替">◐</button>
+        <button class="icon-btn" id="resetBtn" type="button" aria-label="設定を初期化" title="設定を初期化">↺</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="生成エリア">
+      <div class="hero-head">
+        <span class="eyebrow">LIVE GENERATOR</span>
+        <span class="status">READY</span>
+      </div>
+      <div class="result-box">
+        <div class="result-main" id="mainResult" aria-live="polite">&amp;$!#%</div>
+        <div class="result-label">LATEST GRAWLIX</div>
+      </div>
+      <div class="hero-controls">
+        <button class="btn primary" id="generateBtn" type="button">↻　生成する</button>
+        <button class="btn" id="copyLatestBtn" type="button">コピー</button>
+        <button class="btn subtle" id="favoriteLatestBtn" type="button">☆ お気に入り</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span>累計生成数</span><strong id="totalCount">0</strong></div>
+        <div class="stat"><span>お気に入り</span><strong id="favoriteCount">0</strong></div>
+        <div class="stat"><span>今回の生成</span><strong id="batchCount">0</strong></div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div>
+        <section class="panel">
+          <div class="panel-title"><h2>生成設定</h2><small>GENERATION</small></div>
+
+          <span class="section-label">文字数モード</span>
+          <div class="mode-switch" role="group" aria-label="文字数モード">
+            <button type="button" class="active" data-length-mode="random">ランダム</button>
+            <button type="button" data-length-mode="fixed">文字数を指定</button>
+          </div>
+
+          <div id="randomLengthPanel">
+            <span class="section-label">ランダム文字数の範囲</span>
+            <div class="field-grid">
+              <div class="field"><label for="minLength">最小文字数</label><input id="minLength" type="number" min="1" max="100" value="3"></div>
+              <div class="field"><label for="maxLength">最大文字数</label><input id="maxLength" type="number" min="1" max="100" value="12"></div>
+            </div>
+          </div>
+          <div id="fixedLengthPanel" class="hidden">
+            <span class="section-label">生成する文字数</span>
+            <div class="range-line">
+              <input id="fixedLength" type="range" min="1" max="100" value="6">
+              <span class="range-number" id="fixedLengthValue">6</span>
+            </div>
+          </div>
+
+          <span class="section-label">文字数プリセット</span>
+          <div class="preset-row">
+            <button class="preset-btn" type="button" data-size-preset="short">短め</button>
+            <button class="preset-btn" type="button" data-size-preset="medium">標準</button>
+            <button class="preset-btn" type="button" data-size-preset="long">長め</button>
+          </div>
+
+          <span class="section-label">一括生成数</span>
+          <div class="batch-options">
+            <button class="preset-btn" type="button" data-batch="10">10個</button>
+            <button class="preset-btn" type="button" data-batch="50">50個</button>
+            <button class="preset-btn" type="button" data-batch="100">100個</button>
+          </div>
+
+          <span class="section-label">生成パターン</span>
+          <div class="field"><select id="pattern">
+            <option value="random">ランダム</option>
+            <option value="sequence">選択した順番</option>
+            <option value="bounce">往復（順番→逆順）</option>
+          </select></div>
+
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>同じ記号を重複させない</strong><small>1つの生成結果内で同じ記号を使いません</small></div>
+            <label class="switch"><input id="unique" type="checkbox"><span></span></label>
+          </div>
+          <div class="field-grid" style="margin-top:14px">
+            <div class="field"><label for="prefix">接頭辞（先頭に追加）</label><input id="prefix" type="text" maxlength="30" placeholder="例：["></div>
+            <div class="field"><label for="suffix">接尾辞（末尾に追加）</label><input id="suffix" type="text" maxlength="30" placeholder="例：]"></div>
+          </div>
+          <p class="hint">文字数は記号部分の文字数です。接頭辞・接尾辞は文字数に含まれません。</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h2>記号セット</h2><small>タップで選択 / 除外</small></div>
+          <div class="symbol-toolbar">
+            <button class="small-btn" id="selectAllBtn" type="button">すべて選択</button>
+            <button class="small-btn" id="clearAllBtn" type="button">すべて解除</button>
+            <button class="small-btn" id="restoreSymbolsBtn" type="button">初期セットに戻す</button>
+          </div>
+          <div class="symbol-toolbar" id="symbolGrid" aria-label="記号一覧"></div>
+          <div class="add-symbol">
+            <input id="customSymbolInput" type="text" maxlength="8" placeholder="追加したい記号を入力" aria-label="追加する記号">
+            <button class="small-btn" id="addSymbolBtn" type="button">＋ 追加</button>
+          </div>
+          <p class="hint">黒いボタンは使用、白いボタンは除外です。追加した記号は「×」でセットから削除できます。</p>
+
+          <span class="section-label">英字セット</span>
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>英大文字 A〜Z</strong><small>英大文字を記号候補に追加</small></div>
+            <label class="switch"><input id="uppercase" type="checkbox"><span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>英小文字 a〜z</strong><small>英小文字を記号候補に追加</small></div>
+            <label class="switch"><input id="lowercase" type="checkbox"><span></span></label>
+          </div>
+          <span class="section-label">記号プリセット</span>
+          <div class="preset-row">
+            <button class="preset-btn" type="button" data-symbol-preset="comic">コミック</button>
+            <button class="preset-btn" type="button" data-symbol-preset="tech">テック</button>
+            <button class="preset-btn" type="button" data-symbol-preset="chaos">カオス</button>
+          </div>
+        </section>
+      </div>
+
+      <div>
+        <section class="panel">
+          <div class="panel-title"><h2>今回の生成結果</h2><small id="resultSummary">0 ITEMS</small></div>
+          <div class="settings-actions">
+            <button class="small-btn" id="copyAllBtn" type="button">すべてコピー</button>
+            <button class="small-btn" id="txtExportBtn" type="button">TXT保存</button>
+            <button class="small-btn" id="jsonExportBtn" type="button">JSON保存</button>
+          </div>
+          <div class="result-list" id="batchResults"><div class="empty">「生成する」を押すと結果がここに表示されます。</div></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h2>ライブラリ</h2><small>LOCAL STORAGE</small></div>
+          <div class="tabs" role="tablist">
+            <button class="tab active" type="button" data-library-tab="history">履歴</button>
+            <button class="tab" type="button" data-library-tab="favorites">お気に入り</button>
+          </div>
+          <div class="history-list" id="libraryList"><div class="empty">まだ履歴がありません。</div></div>
+          <div class="settings-actions" style="margin-top:12px">
+            <button class="small-btn" id="copyLibraryBtn" type="button">一覧をコピー</button>
+            <button class="small-btn" id="clearLibraryBtn" type="button">表示中の一覧を消去</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title"><h2>プリセット & 設定</h2><small>PREFERENCES</small></div>
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>設定を自動保存</strong><small>次回アクセス時も設定を復元します</small></div>
+            <label class="switch"><input id="autosave" type="checkbox" checked><span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-copy"><strong>ターミナル風テーマ</strong><small>白黒を反転した表示に切り替えます</small></div>
+            <label class="switch"><input id="terminalToggle" type="checkbox"><span></span></label>
+          </div>
+          <p class="section-label">操作ショートカット</p>
+          <p class="hint">Enter：生成する　／　Ctrl + Enter：入力欄にいても生成する</p>
+          <p class="section-label">データ管理</p>
+          <div class="settings-actions">
+            <button class="small-btn" id="exportSettingsBtn" type="button">設定をJSON保存</button>
+            <button class="small-btn" id="resetDataBtn" type="button">履歴・お気に入りを消去</button>
+          </div>
+          <p class="hint">設定・履歴・お気に入りは、このブラウザ内に保存されます。別の端末とは自動同期されません。</p>
+        </section>
+      </div>
+    </div>
+    <p class="footer-note">GRAWLIX STUDIO · OFFLINE READY<br>生成したデータは端末内のブラウザに保存されます。</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const STORAGE_KEY = 'grawlix-studio-v1';
+      const DEFAULT_SYMBOLS = ['@', '#', '$', '%', '&', '!', '?', '*', '^', '~', '+', '=', '÷', '§', '¢', '×', '/', '\\', '<', '>', '[', ']', '{', '}', '(', ')', '_', '-', '…', '°'];
+      const LETTERS_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const LETTERS_LOWER = 'abcdefghijklmnopqrstuvwxyz'.split('');
+      const PRESETS = {
+        comic: ['@', '#', '$', '%', '&', '!', '?', '*'],
+        tech: ['~', '^', '+', '=', '÷', '/', '\\', '<', '>', '_'],
+        chaos: [...DEFAULT_SYMBOLS]
+      };
+      const $ = id => document.getElementById(id);
+      const state = {
+        lengthMode: 'random', batchSize: 10, history: [], favorites: [], currentBatch: [],
+        totalGenerated: 0, libraryTab: 'history', customSymbols: [], activeSymbols: [...DEFAULT_SYMBOLS],
+        uppercase: false, lowercase: false, autosave: true, terminal: false,
+        settings: { minLength: 3, maxLength: 12, fixedLength: 6, pattern: 'random', unique: false, prefix: '', suffix: '' }
+      };
+      let toastTimer = null;
+
+      function graphemes(value) {
+        if (window.Intl && Intl.Segmenter) return [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(value)].map(x => x.segment);
+        return Array.from(value);
+      }
+      function availableSymbols() {
+        return [...DEFAULT_SYMBOLS, ...state.customSymbols,
+          ...(state.uppercase ? LETTERS_UPPER : []), ...(state.lowercase ? LETTERS_LOWER : [])];
+      }
+      function uniqueArray(values) { return [...new Set(values)]; }
+      function toast(message) {
+        const node = $('toast'); node.textContent = message; node.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2100);
+      }
+      function saveState() {
+        if (!state.autosave) return;
+        try {
+          const payload = {
+            lengthMode: state.lengthMode, batchSize: state.batchSize, history: state.history.slice(0, 150),
+            favorites: state.favorites.slice(0, 150), currentBatch: state.currentBatch, totalGenerated: state.totalGenerated,
+            customSymbols: state.customSymbols, activeSymbols: state.activeSymbols,
+            uppercase: state.uppercase, lowercase: state.lowercase, terminal: state.terminal,
+            autosave: state.autosave, settings: state.settings
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (error) { toast('保存できませんでした。ブラウザの保存容量を確認してください。'); }
+      }
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!saved) return;
+          if (saved.lengthMode === 'fixed' || saved.lengthMode === 'random') state.lengthMode = saved.lengthMode;
+          if ([10, 50, 100].includes(saved.batchSize)) state.batchSize = saved.batchSize;
+          if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 150);
+          if (Array.isArray(saved.favorites)) state.favorites = saved.favorites.slice(0, 150);
+          if (Array.isArray(saved.currentBatch)) state.currentBatch = saved.currentBatch.slice(0, 100);
+          if (Number.isFinite(saved.totalGenerated)) state.totalGenerated = saved.totalGenerated;
+          if (Array.isArray(saved.customSymbols)) state.customSymbols = uniqueArray(saved.customSymbols.filter(x => typeof x === 'string'));
+          if (Array.isArray(saved.activeSymbols)) state.activeSymbols = uniqueArray(saved.activeSymbols.filter(x => typeof x === 'string'));
+          state.uppercase = !!saved.uppercase; state.lowercase = !!saved.lowercase;
+          state.autosave = saved.autosave !== false; state.terminal = !!saved.terminal;
+          if (saved.settings && typeof saved.settings === 'object') state.settings = { ...state.settings, ...saved.settings };
+        } catch (error) { console.warn('保存データを読み込めませんでした', error); }
+      }
+      function syncControls() {
+        $('minLength').value = state.settings.minLength;
+        $('maxLength').value = state.settings.maxLength;
+        $('fixedLength').value = state.settings.fixedLength;
+        $('fixedLengthValue').textContent = state.settings.fixedLength;
+        $('pattern').value = state.settings.pattern;
+        $('unique').checked = !!state.settings.unique;
+        $('prefix').value = state.settings.prefix;
+        $('suffix').value = state.settings.suffix;
+        $('uppercase').checked = state.uppercase;
+        $('lowercase').checked = state.lowercase;
+        $('autosave').checked = state.autosave;
+        $('terminalToggle').checked = state.terminal;
+        document.body.classList.toggle('terminal', state.terminal);
+        document.querySelectorAll('[data-length-mode]').forEach(b => b.classList.toggle('active', b.dataset.lengthMode === state.lengthMode));
+        $('randomLengthPanel').classList.toggle('hidden', state.lengthMode !== 'random');
+        $('fixedLengthPanel').classList.toggle('hidden', state.lengthMode !== 'fixed');
+        document.querySelectorAll('[data-batch]').forEach(b => b.classList.toggle('active', Number(b.dataset.batch) === state.batchSize));
+        renderSymbols(); renderLibrary(); renderStats();
+      }
+      function renderSymbols() {
+        const grid = $('symbolGrid'); grid.innerHTML = '';
+        const symbols = availableSymbols();
+        symbols.forEach(symbol => {
+          const selected = state.activeSymbols.includes(symbol);
+          const chip = document.createElement('button');
+          chip.type = 'button'; chip.className = 'chip ' + (selected ? 'selected' : 'excluded');
+          chip.textContent = symbol; chip.title = selected ? '使用中。タップで除外' : '除外中。タップで使用';
+          chip.setAttribute('aria-pressed', String(selected));
+          chip.addEventListener('click', () => {
+            state.activeSymbols = selected ? state.activeSymbols.filter(x => x !== symbol) : uniqueArray([...state.activeSymbols, symbol]);
+            renderSymbols(); saveState();
+          });
+          if (state.customSymbols.includes(symbol)) {
+            const remove = document.createElement('span'); remove.className = 'remove'; remove.textContent = '×'; remove.title = 'カスタム記号を削除';
+            remove.addEventListener('click', event => {
+              event.stopPropagation();
+              state.customSymbols = state.customSymbols.filter(x => x !== symbol);
+              state.activeSymbols = state.activeSymbols.filter(x => x !== symbol);
+              renderSymbols(); saveState(); toast('カスタム記号を削除しました');
+            });
+            chip.appendChild(remove);
+          }
+          grid.appendChild(chip);
+        });
+      }
+      function renderStats() {
+        $('totalCount').textContent = state.totalGenerated.toLocaleString('ja-JP');
+        $('favoriteCount').textContent = state.favorites.length.toLocaleString('ja-JP');
+        updateLatestFavoriteButton();
+        $('batchCount').textContent = state.currentBatch.length.toLocaleString('ja-JP');
+        $('resultSummary').textContent = state.currentBatch.length + ' ITEMS';
+      }
+      function isFavorite(id) { return state.favorites.some(item => item.id === id); }
+      function updateLatestFavoriteButton() {
+        const latest = state.currentBatch[0];
+        $('favoriteLatestBtn').textContent = latest && isFavorite(latest.id) ? '★ お気に入り済み' : '☆ お気に入り';
+      }
+      function toggleFavorite(item) {
+        if (isFavorite(item.id)) state.favorites = state.favorites.filter(x => x.id !== item.id);
+        else state.favorites.unshift({ ...item });
+        state.favorites = state.favorites.slice(0, 150);
+        renderLibrary(); renderBatch(); renderStats(); saveState();
+      }
+      function makeSmallButton(label, title, action, extraClass = '') {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'small-btn square ' + extraClass;
+        button.textContent = label; button.title = title; button.setAttribute('aria-label', title); button.addEventListener('click', action); return button;
+      }
+      function renderBatch() {
+        const root = $('batchResults'); root.innerHTML = '';
+        if (!state.currentBatch.length) { root.innerHTML = '<div class="empty">「生成する」を押すと結果がここに表示されます。</div>'; renderStats(); return; }
+        state.currentBatch.forEach(item => {
+          const row = document.createElement('div'); row.className = 'result-item';
+          const value = document.createElement('div'); value.className = 'value'; value.textContent = item.value;
+          const actions = document.createElement('div'); actions.className = 'item-actions';
+          actions.appendChild(makeSmallButton('▣', 'コピー', () => copyText(item.value)));
+          actions.appendChild(makeSmallButton(isFavorite(item.id) ? '★' : '☆', 'お気に入り', () => toggleFavorite(item), 'fav ' + (isFavorite(item.id) ? 'active' : '')));
+          row.append(value, actions); root.appendChild(row);
+        });
+        renderStats();
+      }
+      function renderLibrary() {
+        const root = $('libraryList'); root.innerHTML = '';
+        const list = state.libraryTab === 'history' ? state.history : state.favorites;
+        if (!list.length) { root.innerHTML = `<div class="empty">${state.libraryTab === 'history' ? 'まだ履歴がありません。' : 'お気に入りはまだありません。'}</div>`; }
+        list.forEach(item => {
+          const card = document.createElement('div'); card.className = 'history-entry';
+          const top = document.createElement('div'); top.className = 'history-entry-top';
+          const value = document.createElement('div'); value.className = 'value'; value.textContent = item.value;
+          top.appendChild(value);
+          const actions = document.createElement('div'); actions.className = 'item-actions';
+          actions.appendChild(makeSmallButton('▣', 'コピー', () => copyText(item.value)));
+          actions.appendChild(makeSmallButton(isFavorite(item.id) ? '★' : '☆', 'お気に入り切替', () => toggleFavorite(item), 'fav ' + (isFavorite(item.id) ? 'active' : '')));
+          top.appendChild(actions);
+          const time = document.createElement('time'); time.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString('ja-JP') : '';
+          card.append(top, time); root.appendChild(card);
+        });
+        document.querySelectorAll('[data-library-tab]').forEach(b => b.classList.toggle('active', b.dataset.libraryTab === state.libraryTab));
+        $('copyLibraryBtn').disabled = !list.length; $('clearLibraryBtn').disabled = !list.length;
+      }
+      function getLength() {
+        if (state.lengthMode === 'fixed') return Number(state.settings.fixedLength);
+        let min = Math.max(1, Math.min(100, Number(state.settings.minLength) || 1));
+        let max = Math.max(1, Math.min(100, Number(state.settings.maxLength) || 1));
+        if (min > max) [min, max] = [max, min];
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+      function randomFrom(array) { return array[Math.floor(Math.random() * array.length)]; }
+      function buildCore(length, symbols) {
+        let output = [];
+        const pattern = state.settings.pattern;
+        if (state.settings.unique) {
+          if (length > symbols.length) throw new Error(`重複なしでは最大${symbols.length}文字までです。使用する記号を増やすか、文字数を減らしてください。`);
+          const shuffled = [...symbols];
+          for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+          if (pattern === 'sequence') output = symbols.slice(0, length);
+          else if (pattern === 'bounce') {
+            const path = [...symbols, ...symbols.slice(0, Math.max(0, symbols.length - 2)).reverse()];
+            output = path.slice(0, length);
+          } else output = shuffled.slice(0, length);
+        } else if (pattern === 'sequence') {
+          for (let i = 0; i < length; i++) output.push(symbols[i % symbols.length]);
+        } else if (pattern === 'bounce') {
+          const path = symbols.length > 1 ? [...symbols, ...symbols.slice(0, -1).reverse()] : symbols;
+          for (let i = 0; i < length; i++) output.push(path[i % path.length]);
+        } else {
+          for (let i = 0; i < length; i++) output.push(randomFrom(symbols));
+        }
+        return output.join('');
+      }
+      function generate() {
+        const symbols = uniqueArray(state.activeSymbols.filter(x => availableSymbols().includes(x)));
+        if (!symbols.length) { toast('使用する記号を1つ以上選択してください'); return; }
+        const batch = [];
+        try {
+          for (let i = 0; i < state.batchSize; i++) {
+            const length = getLength();
+            const core = buildCore(length, symbols);
+            const value = state.settings.prefix + core + state.settings.suffix;
+            batch.push({ id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + i), value, createdAt: new Date().toISOString() });
+          }
+        } catch (error) { toast(error.message); return; }
+        state.currentBatch = batch;
+        state.history = [...batch, ...state.history].slice(0, 150);
+        state.totalGenerated += batch.length;
+        $('mainResult').textContent = batch[0].value;
+        renderBatch(); renderLibrary(); saveState();
+        toast(batch.length + '個生成しました');
+      }
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+          else {
+            const area = document.createElement('textarea'); area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+            document.body.appendChild(area); area.select(); const ok = document.execCommand('copy'); area.remove(); if (!ok) throw new Error('copy failed');
+          }
+          toast('コピーしました');
+        } catch (error) { toast('コピーできませんでした。長押しで選択してください。'); }
+      }
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function getExportData() {
+        return {
+          app: 'Grawlix Studio', version: 1, exportedAt: new Date().toISOString(),
+          settings: { lengthMode: state.lengthMode, batchSize: state.batchSize, ...state.settings, uppercase: state.uppercase, lowercase: state.lowercase, activeSymbols: state.activeSymbols, customSymbols: state.customSymbols },
+          currentBatch: state.currentBatch, history: state.history, favorites: state.favorites, totalGenerated: state.totalGenerated
+        };
+      }
+      function applyLengthMode(mode) {
+        state.lengthMode = mode;
+        document.querySelectorAll('[data-length-mode]').forEach(b => b.classList.toggle('active', b.dataset.lengthMode === mode));
+        $('randomLengthPanel').classList.toggle('hidden', mode !== 'random');
+        $('fixedLengthPanel').classList.toggle('hidden', mode !== 'fixed'); saveState();
+      }
+      function updateSetting(key, value) { state.settings[key] = value; saveState(); }
+
+      $('generateBtn').addEventListener('click', generate);
+      $('copyLatestBtn').addEventListener('click', () => state.currentBatch.length ? copyText(state.currentBatch[0].value) : toast('まだ生成結果がありません'));
+      $('favoriteLatestBtn').addEventListener('click', () => state.currentBatch.length ? toggleFavorite(state.currentBatch[0]) : toast('まだ生成結果がありません'));
+      $('copyAllBtn').addEventListener('click', () => state.currentBatch.length ? copyText(state.currentBatch.map(x => x.value).join('\n')) : toast('コピーする結果がありません'));
+      $('txtExportBtn').addEventListener('click', () => state.currentBatch.length ? (downloadFile('grawlix-results.txt', state.currentBatch.map(x => x.value).join('\n'), 'text/plain;charset=utf-8'), toast('TXTを保存しました')) : toast('保存する結果がありません'));
+      $('jsonExportBtn').addEventListener('click', () => { downloadFile('grawlix-data.json', JSON.stringify(getExportData(), null, 2), 'application/json;charset=utf-8'); toast('JSONを保存しました'); });
+      $('exportSettingsBtn').addEventListener('click', () => { downloadFile('grawlix-settings.json', JSON.stringify(getExportData().settings, null, 2), 'application/json;charset=utf-8'); toast('設定を保存しました'); });
+      $('minLength').addEventListener('change', e => { updateSetting('minLength', Math.max(1, Math.min(100, Number(e.target.value) || 1))); e.target.value = state.settings.minLength; if (state.settings.minLength > state.settings.maxLength) { state.settings.maxLength = state.settings.minLength; $('maxLength').value = state.settings.maxLength; } saveState(); });
+      $('maxLength').addEventListener('change', e => { updateSetting('maxLength', Math.max(1, Math.min(100, Number(e.target.value) || 1))); e.target.value = state.settings.maxLength; if (state.settings.maxLength < state.settings.minLength) { state.settings.minLength = state.settings.maxLength; $('minLength').value = state.settings.minLength; } saveState(); });
+      $('fixedLength').addEventListener('input', e => { state.settings.fixedLength = Number(e.target.value); $('fixedLengthValue').textContent = e.target.value; saveState(); });
+      $('pattern').addEventListener('change', e => updateSetting('pattern', e.target.value));
+      $('unique').addEventListener('change', e => updateSetting('unique', e.target.checked));
+      $('prefix').addEventListener('input', e => updateSetting('prefix', e.target.value));
+      $('suffix').addEventListener('input', e => updateSetting('suffix', e.target.value));
+      document.querySelectorAll('[data-length-mode]').forEach(b => b.addEventListener('click', () => applyLengthMode(b.dataset.lengthMode)));
+      document.querySelectorAll('[data-batch]').forEach(b => b.addEventListener('click', () => { state.batchSize = Number(b.dataset.batch); document.querySelectorAll('[data-batch]').forEach(x => x.classList.toggle('active', x === b)); saveState(); }));
+      document.querySelectorAll('[data-size-preset]').forEach(b => b.addEventListener('click', () => {
+        const presets = { short: [3, 5, 4], medium: [5, 9, 7], long: [10, 16, 12] };
+        const [min, max, fixed] = presets[b.dataset.sizePreset];
+        state.settings.minLength = min; state.settings.maxLength = max; state.settings.fixedLength = fixed;
+        $('minLength').value = min; $('maxLength').value = max; $('fixedLength').value = fixed; $('fixedLengthValue').textContent = fixed; saveState();
+        toast(b.textContent + 'プリセットを適用しました');
+      }));
+      document.querySelectorAll('[data-symbol-preset]').forEach(b => b.addEventListener('click', () => {
+        const preset = PRESETS[b.dataset.symbolPreset];
+        state.activeSymbols = uniqueArray([...state.customSymbols, ...(state.uppercase ? LETTERS_UPPER : []), ...(state.lowercase ? LETTERS_LOWER : []), ...preset]);
+        renderSymbols(); saveState(); toast('記号プリセットを適用しました');
+      }));
+      $('selectAllBtn').addEventListener('click', () => { state.activeSymbols = availableSymbols(); renderSymbols(); saveState(); });
+      $('clearAllBtn').addEventListener('click', () => { state.activeSymbols = []; renderSymbols(); saveState(); });
+      $('restoreSymbolsBtn').addEventListener('click', () => { state.customSymbols = []; state.activeSymbols = [...DEFAULT_SYMBOLS, ...(state.uppercase ? LETTERS_UPPER : []), ...(state.lowercase ? LETTERS_LOWER : [])]; renderSymbols(); saveState(); toast('初期セットに戻しました'); });
+      $('addSymbolBtn').addEventListener('click', addCustomSymbol);
+      $('customSymbolInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomSymbol(); } });
+      function addCustomSymbol() {
+        const raw = $('customSymbolInput').value.trim();
+        const parts = graphemes(raw);
+        if (!raw) { toast('追加する記号を入力してください'); return; }
+        if (parts.length !== 1 || /\s/.test(raw)) { toast('記号は1文字ずつ追加してください'); return; }
+        if (availableSymbols().includes(raw)) { toast('その記号はすでに登録されています'); return; }
+        state.customSymbols.push(raw); state.activeSymbols.push(raw); $('customSymbolInput').value = '';
+        renderSymbols(); saveState(); toast('記号を追加しました');
+      }
+      $('uppercase').addEventListener('change', e => {
+        state.uppercase = e.target.checked;
+        if (state.uppercase) state.activeSymbols = uniqueArray([...state.activeSymbols, ...LETTERS_UPPER]);
+        else state.activeSymbols = state.activeSymbols.filter(x => !LETTERS_UPPER.includes(x));
+        renderSymbols(); saveState();
+      });
+      $('lowercase').addEventListener('change', e => {
+        state.lowercase = e.target.checked;
+        if (state.lowercase) state.activeSymbols = uniqueArray([...state.activeSymbols, ...LETTERS_LOWER]);
+        else state.activeSymbols = state.activeSymbols.filter(x => !LETTERS_LOWER.includes(x));
+        renderSymbols(); saveState();
+      });
+      document.querySelectorAll('[data-library-tab]').forEach(b => b.addEventListener('click', () => { state.libraryTab = b.dataset.libraryTab; renderLibrary(); }));
+      $('copyLibraryBtn').addEventListener('click', () => { const list = state.libraryTab === 'history' ? state.history : state.favorites; if (list.length) copyText(list.map(x => x.value).join('\n')); });
+      $('clearLibraryBtn').addEventListener('click', () => {
+        if (state.libraryTab === 'history') state.history = []; else state.favorites = [];
+        renderLibrary(); renderStats(); saveState(); toast('一覧を消去しました');
+      });
+      $('autosave').addEventListener('change', e => { state.autosave = e.target.checked; if (state.autosave) saveState(); else localStorage.removeItem(STORAGE_KEY); });
+      function setTerminal(value) { state.terminal = value; document.body.classList.toggle('terminal', value); $('terminalToggle').checked = value; saveState(); }
+      $('terminalToggle').addEventListener('change', e => setTerminal(e.target.checked));
+      $('themeBtn').addEventListener('click', () => setTerminal(!state.terminal));
+      $('resetBtn').addEventListener('click', () => {
+        if (!confirm('生成設定を初期状態に戻しますか？ 履歴とお気に入りは残ります。')) return;
+        state.lengthMode = 'random'; state.batchSize = 10; state.customSymbols = []; state.activeSymbols = [...DEFAULT_SYMBOLS]; state.uppercase = false; state.lowercase = false; state.terminal = false;
+        state.settings = { minLength: 3, maxLength: 12, fixedLength: 6, pattern: 'random', unique: false, prefix: '', suffix: '' };
+        syncControls(); saveState(); toast('設定を初期化しました');
+      });
+      $('resetDataBtn').addEventListener('click', () => {
+        if (!confirm('履歴とお気に入りをすべて消去しますか？')) return;
+        state.history = []; state.favorites = []; state.currentBatch = []; $('mainResult').textContent = '—'; renderBatch(); renderLibrary(); saveState(); toast('データを消去しました');
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const tag = e.target && e.target.tagName;
+        const isEditable = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag);
+        if (e.ctrlKey || e.metaKey) { e.preventDefault(); generate(); }
+        else if (!isEditable) { generate(); }
+      });
+
+      loadState();
+      syncControls();
+      $('mainResult').textContent = state.currentBatch.length ? state.currentBatch[0].value : '—';
+      renderBatch(); renderLibrary(); renderStats();
+    })();
+  </script>
+</body>
+</html>
